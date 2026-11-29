@@ -1,0 +1,850 @@
+<title>UIモーション見本帳</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@500;700&display=swap">
+<style>
+/* Layout: 見本帳。A=16選（藍色・弾む動き）、B=UI MOTION 20（紺色・控えめな動き）を、タップで動くカードの格子で並べる */
+:root{
+  --page:#F5F6FA; --card:#FFFFFF; --stage-a:#F2F2FB; --stage-b:#EDF2F7;
+  --ink:#1C1F3A; --muted:#666B86; --line:#E1E3EE; --knob:#FFFFFF;
+  --a:#4A52C8; --a-deep:#30369A; --a-soft:#DADCF5; --on-a:#FFFFFF;
+  --b:#16457A; --b-deep:#0D2E54; --b-soft:#D4E2EF; --on-b:#FFFFFF; --b-dark:#111B2C; --on-b-dark:#E8EEF6;
+  --danger:#C8432F; --danger-soft:#F8E0DB; --peach:#F1C99B; --sage:#C6D6B2;
+  --toast:#1C1F3A; --on-toast:#FFFFFF; --skel:#E3E5EF; --skel-hi:#F4F5FA; --scrim:rgba(20,22,40,.28);
+  --f-display:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-num:"Inter","Helvetica Neue",Arial,sans-serif;
+  /* 動きの基準値（ここを変えると全体の速さが変わる） */
+  --t-press:.09s; --t-base:.28s; --t-slow:.45s;
+  --ease-out:cubic-bezier(.2,.8,.2,1); --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#12131C; --card:#1B1D2A; --stage-a:#222438; --stage-b:#1D2632;
+  --ink:#E9EAF4; --muted:#9DA1BA; --line:#2E3145; --knob:#F4F4F8;
+  --a:#7C83F2; --a-deep:#5158C9; --a-soft:#34376B; --on-a:#0E0F2E;
+  --b:#72A6DC; --b-deep:#4378AE; --b-soft:#263F5A; --on-b:#0A1828; --b-dark:#0A1220; --on-b-dark:#DCE6F2;
+  --danger:#F07C68; --danger-soft:#4A2721; --peach:#B98B60; --sage:#7E956F;
+  --toast:#E9EAF4; --on-toast:#14152A; --skel:#2A2D40; --skel-hi:#383B54; --scrim:rgba(0,0,0,.45);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#12131C; --card:#1B1D2A; --stage-a:#222438; --stage-b:#1D2632;
+  --ink:#E9EAF4; --muted:#9DA1BA; --line:#2E3145; --knob:#F4F4F8;
+  --a:#7C83F2; --a-deep:#5158C9; --a-soft:#34376B; --on-a:#0E0F2E;
+  --b:#72A6DC; --b-deep:#4378AE; --b-soft:#263F5A; --on-b:#0A1828; --b-dark:#0A1220; --on-b-dark:#DCE6F2;
+  --danger:#F07C68; --danger-soft:#4A2721; --peach:#B98B60; --sage:#7E956F;
+  --toast:#E9EAF4; --on-toast:#14152A; --skel:#2A2D40; --skel-hi:#383B54; --scrim:rgba(0,0,0,.45);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.6;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+header.top{display:grid;gap:14px}
+.top h1{font-family:var(--f-display);font-weight:900;font-size:clamp(26px,5vw,40px);line-height:1.2;margin:0;text-wrap:balance;letter-spacing:.01em}
+.top h1 em{font-style:normal;color:var(--a);font-family:var(--f-num)}
+.lead{margin:0;color:var(--muted);max-width:62ch}
+.how{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--a-soft);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+.auto{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.auto .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.auto[aria-pressed="true"] .dot{background:var(--a);box-shadow:0 0 0 4px var(--a-soft)}
+
+section.set{display:grid;gap:16px}
+.set-head{display:grid;gap:4px;border-bottom:2px solid var(--line);padding-bottom:12px}
+.set-head .tag{font-family:var(--f-num);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.set-a .tag{color:var(--a)} .set-b .tag{color:var(--b)}
+.set-head h2{margin:0;font-size:22px;font-weight:900;text-wrap:balance}
+.set-head p{margin:0;color:var(--muted);font-size:13px}
+.set-b h3{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.06em}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:8px;align-content:start;min-width:0}
+.stage{position:relative;height:128px;border-radius:10px;overflow:hidden;display:grid;place-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.set-a .stage{background:var(--stage-a)} .set-b .stage{background:var(--stage-b)}
+.meta{padding:0 4px 4px;display:grid;gap:2px;min-width:0}
+.name{font-weight:900;font-size:14px;display:flex;gap:6px;align-items:center;line-height:1.3}
+.no{font-family:var(--f-num);font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;flex:none}
+.set-a .no{background:var(--a);color:var(--on-a)} .set-b .no{background:var(--b);color:var(--on-b)}
+.ask{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.replay{position:absolute;top:12px;right:12px;z-index:5;border:0;background:var(--card);color:var(--muted);border-radius:999px;font-size:11px;font-weight:700;padding:2px 9px;cursor:pointer;opacity:.85;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.replay:hover{opacity:1;color:var(--ink)}
+footer.note{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
+footer.note code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--stage-a);padding:1px 6px;border-radius:4px}
+
+/* ---------- 共通部品 ---------- */
+.ico{width:28px;height:28px;display:block}
+.ripple-host{position:relative;overflow:hidden}
+.rp{position:absolute;border-radius:50%;pointer-events:none;transform:scale(0);animation:rp .6s var(--ease-out) forwards}
+.set-a .rp{background:var(--a);opacity:.28} .set-b .rp{background:var(--b);opacity:.25}
+@keyframes rp{to{transform:scale(1);opacity:0}}
+.skel{background:linear-gradient(90deg,var(--skel) 0%,var(--skel-hi) 45%,var(--skel) 90%);background-size:220% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{from{background-position:120% 0}to{background-position:-100% 0}}
+.lines{display:grid;gap:8px;width:76%}
+.lines i{display:block;height:6px;border-radius:3px;background:var(--line)}
+
+/* A01 / B01 ボタンプレス */
+.pbtn{border:0;border-radius:8px;padding:10px 26px;font-weight:700;cursor:pointer}
+.pbtn.a{background:var(--a);color:var(--on-a);box-shadow:0 4px 0 var(--a-deep);transition:transform var(--t-press),box-shadow var(--t-press)}
+.pbtn.a:active,.pbtn.a.is-pressed{transform:translateY(3px);box-shadow:0 1px 0 var(--a-deep)}
+.pbtn.b{background:var(--b);color:var(--on-b);border-radius:6px;transition:transform var(--t-press) ease-out}
+.pbtn.b:active,.pbtn.b.is-pressed{transform:scale(.93)}
+
+/* A02 / B02 トグル */
+.tgl{width:56px;height:32px;border-radius:999px;border:0;padding:0;position:relative;cursor:pointer}
+.tgl span{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--knob);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tgl.a{background:var(--a-soft);transition:background var(--t-base)}
+.tgl.a span{transition:transform var(--t-base) var(--ease-spring)}
+.tgl.a[aria-checked="true"]{background:var(--a)}
+.tgl.b{background:var(--line);transition:background var(--t-base) ease}
+.tgl.b span{transition:transform var(--t-base) ease}
+.tgl.b[aria-checked="true"]{background:var(--b)}
+.tgl[aria-checked="true"] span{transform:translateX(24px)}
+
+/* A03 いいね */
+.heart{border:0;background:none;padding:6px;cursor:pointer;position:relative;color:var(--ink)}
+.heart svg{width:38px;height:38px;display:block;transition:color .15s}
+.heart svg path{fill:transparent;stroke:currentColor;stroke-width:1.8;transition:fill .15s}
+.heart.on{color:var(--a)} .heart.on svg path{fill:currentColor}
+.heart.pop svg{animation:pop .45s var(--ease-spring)}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(.75)}65%{transform:scale(1.25)}100%{transform:scale(1)}}
+.prt{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--a);pointer-events:none;animation:prt .6s var(--ease-out) forwards}
+.prt:nth-child(even){background:var(--a-deep);width:5px;height:5px}
+@keyframes prt{0%{transform:rotate(var(--r)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--r)) translateY(-34px) scale(.3);opacity:0}}
+
+/* A04 プログレスリング */
+.ring{position:relative;width:64px;height:64px}
+.ring svg.r{width:64px;height:64px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .bg{stroke:var(--a-soft)} .ring .fg{stroke:var(--a);stroke-linecap:round}
+.ring .ic{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .2s,transform .3s var(--ease-spring)}
+.ring .ic svg{width:24px;height:24px;stroke:var(--ink);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ring .ic.ok{opacity:0;transform:scale(.4)}
+.ring .ic.ok span{width:46px;height:46px;border-radius:50%;background:var(--a);display:grid;place-items:center}
+.ring .ic.ok svg{stroke:var(--on-a)}
+.ring.done .ic.dl{opacity:0;transform:scale(.6)} .ring.done .ic.ok{opacity:1;transform:scale(1)}
+
+/* A05 チェックアニメ */
+.chk{display:grid;gap:10px;width:78%}
+.chk div{display:flex;gap:10px;align-items:center}
+.chk b{width:18px;height:18px;border-radius:5px;border:2px solid var(--a-soft);background:var(--card);flex:none;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.chk b svg{width:12px;height:12px;stroke:var(--on-a);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .25s .1s}
+.chk i{display:block;height:6px;border-radius:3px;background:var(--a-soft);flex:1;transition:opacity .3s}
+.chk .done b{background:var(--a);border-color:var(--a);animation:pop .35s var(--ease-spring)}
+.chk .done b svg{stroke-dashoffset:0} .chk .done i{opacity:.45}
+
+/* A06 スワイプ確定 */
+.swipe{position:relative;width:88%;max-width:210px;height:44px;border-radius:999px;background:var(--a-soft);overflow:hidden}
+.swipe-fill{position:absolute;left:0;top:0;bottom:0;width:44px;border-radius:999px;background:var(--a);opacity:.22;transition:width var(--t-slow) var(--ease-out)}
+.swipe-txt{position:absolute;inset:0;display:grid;place-items:center;padding-left:30px;font-weight:700;font-size:12px;color:var(--a);transition:opacity .2s}
+.swipe-knob{position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:50%;background:var(--card);border:3px solid var(--a);display:grid;place-items:center;color:var(--a);font-weight:900;cursor:grab;touch-action:none;transition:transform var(--t-slow) var(--ease-out),background .2s}
+.swipe.drag .swipe-knob,.swipe.drag .swipe-fill{transition:none}
+.swipe.done .swipe-knob{background:var(--a);color:var(--on-a)}
+.swipe.done .swipe-fill{opacity:1}
+.swipe.done .swipe-txt{color:var(--on-a);padding-left:0;padding-right:36px}
+
+/* A07 送信 */
+.send{position:relative;border:0;border-radius:999px;background:var(--a);color:var(--on-a);font-weight:700;width:112px;height:40px;cursor:pointer;overflow:visible}
+.send .lbl,.send .sent-lbl{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .2s,transform .2s}
+.send .sent-lbl{opacity:0;transform:translateY(6px)}
+.send .plane{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;opacity:0;fill:var(--on-a)}
+.send.sending .lbl{opacity:0;transform:translateY(-6px)}
+.send.sending .plane{animation:fly .75s var(--ease-out) forwards}
+.send.sending.sent .plane{animation:none;opacity:0}
+.send.sent .sent-lbl{opacity:1;transform:none}
+@keyframes fly{0%{opacity:1;transform:translate(0,0) rotate(0)}25%{opacity:1;transform:translate(-8px,5px) rotate(-8deg)}100%{opacity:0;transform:translate(95px,-70px) rotate(-22deg) scale(.6);fill:var(--a)}}
+
+/* A08 / B06 スケルトン */
+.sk{width:84%;display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center}
+.sk .av{width:38px;height:38px;border-radius:50%}
+.sk .tx{display:grid;gap:7px}
+.sk .tx i{display:block;height:8px;border-radius:4px}
+.sk .blk{grid-column:1/-1;height:26px;border-radius:7px}
+.sk .real{display:none}
+.sk.loaded .ph{display:none} .sk.loaded .real{display:block;animation:fadein .35s ease}
+.sk .real.av{display:none} .sk.loaded .real.av{display:grid}
+.sk .av.real{place-items:center;font-weight:900;font-size:13px}
+.set-a .sk .av.real{background:var(--a);color:var(--on-a)} .set-b .sk .av.real{background:var(--b);color:var(--on-b)}
+.sk strong{display:block;font-size:12.5px;line-height:1.3} .sk small{color:var(--muted);font-size:11px}
+.sk .blk.real{font-size:11px;padding:4px 8px;line-height:18px;font-weight:700}
+.set-a .sk .blk.real{background:var(--a-soft)} .set-b .sk .blk.real{background:var(--b-soft)}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* A09 / B07 トースト */
+.toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-160%);background:var(--toast);color:var(--on-toast);font-size:12px;font-weight:700;border-radius:999px;padding:7px 16px;white-space:nowrap;display:flex;gap:6px;align-items:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.toast.a{transition:transform .5s var(--ease-spring)}
+.toast.b{border-radius:6px;transition:transform .32s var(--ease-out),opacity .32s;opacity:0}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.toast svg{width:13px;height:13px;stroke:currentColor;stroke-width:3;fill:none}
+
+/* A10 / B10 リップル */
+.rbtn{border:0;border-radius:12px;width:70%;height:52px;font-weight:700;cursor:pointer}
+.set-a .rbtn{background:var(--a-soft);color:var(--a)}
+.set-b .rbtn{background:var(--b-soft);color:var(--b);border-radius:8px;display:grid;place-items:center}
+
+/* A11 ローディング完了 */
+.ld{width:48px;height:48px;border-radius:50%;border:5px solid var(--a-soft);border-top-color:var(--a);display:grid;place-items:center;transition:background .25s,border-color .25s}
+.ld.spinning{animation:spin .8s linear infinite}
+.ld svg{width:22px;height:22px;stroke:var(--on-a);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26}
+.ld.done{animation:pop .4s var(--ease-spring);background:var(--a);border-color:var(--a)}
+.ld.done svg{transition:stroke-dashoffset .3s .12s;stroke-dashoffset:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* A12 シェイク */
+.shk{display:grid;gap:6px;width:84%}
+.shk .row{display:flex;gap:6px}
+.shk input{flex:1;min-width:0;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit;letter-spacing:.2em;transition:border-color .2s}
+.shk button{border:0;border-radius:8px;background:var(--a);color:var(--on-a);font-weight:700;font-size:12px;padding:0 10px;cursor:pointer}
+.shk .msg{font-size:11px;color:var(--danger);font-weight:700;opacity:0;transition:opacity .2s;height:16px}
+.shk.err input{border-color:var(--danger);background:var(--danger-soft)}
+.shk.err .msg{opacity:1}
+.shk.err .row{animation:shake .42s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-8px)}30%{transform:translateX(7px)}45%{transform:translateX(-5px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+
+/* A13 通知バッジ */
+.bell{position:relative;border:0;background:none;cursor:pointer;padding:6px;color:var(--ink)}
+.bell svg{width:36px;height:36px;fill:currentColor;transform-origin:50% 8%}
+.bell.ring svg{animation:ringbell .7s ease}
+.bell .badge{position:absolute;top:2px;right:0;min-width:19px;height:19px;border-radius:999px;background:var(--danger);color:#fff;font-family:var(--f-num);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid var(--stage-a);transform:scale(0)}
+.bell .badge.on{transform:scale(1)}
+.bell .badge.pop{animation:badge .45s var(--ease-spring)}
+@keyframes badge{0%{transform:scale(0)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes ringbell{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+
+/* A14 プルトゥリフレッシュ */
+.ptr{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
+.ptr-ind{position:absolute;left:50%;top:10px;width:24px;height:24px;margin-left:-12px;border-radius:50%;border:3px solid var(--a-soft);border-top-color:var(--a);opacity:0}
+.ptr-ind.spin{animation:spin .7s linear infinite;opacity:1}
+.ptr-list{list-style:none;margin:0;padding:10px 12px;display:grid;gap:6px;background:var(--stage-a);position:relative;transition:transform var(--t-slow) var(--ease-out)}
+.ptr.drag .ptr-list{transition:none}
+.ptr-list li{background:var(--card);border-radius:7px;padding:5px 9px;font-size:11.5px;display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.ptr-list li span{color:var(--muted);font-family:var(--f-num)}
+.ptr-list li.new{animation:newrow 1.2s ease}
+@keyframes newrow{0%{background:var(--a-soft);transform:translateY(-8px);opacity:0}30%{opacity:1;transform:none}100%{background:var(--card)}}
+
+/* A15 / B15 ボトムシート */
+.bs-open{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 14px;font-weight:700;font-size:12px;cursor:pointer}
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:14px 14px 0 0;padding:8px 12px 10px;display:grid;gap:4px;transform:translateY(105%)}
+.sheet .hd{width:32px;height:4px;border-radius:2px;margin:0 auto 4px;opacity:.5;background:currentColor}
+.sheet button{border:0;background:none;text-align:left;font-size:12px;font-weight:700;padding:4px 2px;cursor:pointer;color:inherit}
+.sheet.a{background:var(--card);color:var(--ink);transition:transform .42s var(--ease-spring);box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.sheet.b{background:var(--b-dark);color:var(--on-b-dark);transition:transform .34s var(--ease-out)}
+.stage.open .scrim{opacity:1;pointer-events:auto} .stage.open .sheet{transform:none}
+
+/* A16 フローティングラベル */
+.fl{position:relative;width:84%}
+.fl input{width:100%;height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:14px 10px 2px;font:inherit;font-size:13px;transition:border-color .2s}
+.fl label{position:absolute;left:10px;top:12px;font-size:13px;color:var(--muted);pointer-events:none;transform-origin:left top;transition:transform .22s var(--ease-out),color .22s}
+.fl input:focus{outline:none;border-color:var(--a)}
+.fl input:focus+label,.fl input:not(:placeholder-shown)+label,.fl.demo label{transform:translateY(-8px) scale(.78);color:var(--a);font-weight:700}
+.fl.demo input{border-color:var(--a)}
+
+/* B03 お気に入り */
+.fav{border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:var(--f-num);font-weight:700;font-size:20px;color:var(--ink)}
+.fav svg{width:32px;height:32px}
+.fav svg path{fill:transparent;stroke:var(--b);stroke-width:1.8;stroke-linejoin:round;transition:fill .2s}
+.fav.on svg path{fill:var(--b)}
+.fav.pop svg{animation:bounce .5s var(--ease-spring)}
+@keyframes bounce{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-9px) scale(1.15)}70%{transform:translateY(1px) scale(.95)}100%{transform:none}}
+.fav .n{display:inline-block;min-width:2ch;font-variant-numeric:tabular-nums}
+
+/* B04 スピナー */
+.spn{display:flex;align-items:center;gap:10px;background:var(--card);padding:10px 14px;border-radius:8px;font-size:12px;font-weight:700}
+.spn i{width:20px;height:20px;border-radius:50%;border:3px solid var(--b-soft);border-top-color:var(--b);border-right-color:var(--b);animation:spin .9s linear infinite}
+
+/* B05 進捗バー */
+.bar{width:84%;background:var(--card);border-radius:8px;padding:10px 12px;display:grid;gap:7px}
+.bar .lb{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700}
+.bar .lb span:last-child{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--b)}
+.bar .tr{height:6px;border-radius:3px;background:var(--b-soft);overflow:hidden}
+.bar .tr i{display:block;height:100%;width:0;background:var(--b);border-radius:3px}
+
+/* B08 完了チェック */
+.cc{width:50px;height:50px;border-radius:50%;background:var(--b);display:grid;place-items:center;transform:scale(0)}
+.cc svg{width:24px;height:24px;stroke:var(--on-b);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26}
+.cc.done{transform:scale(1);transition:transform .32s var(--ease-spring)}
+.cc.done svg{stroke-dashoffset:0;transition:stroke-dashoffset .3s .28s ease-out}
+
+/* B09 スワイプ削除 */
+.sd{position:relative;width:86%;height:40px;border-radius:8px;overflow:hidden;background:var(--danger);transition:height .3s ease,opacity .3s,margin .3s}
+.sd .del{position:absolute;right:0;top:0;bottom:0;width:72px;border:0;background:none;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
+.sd .row{position:absolute;inset:0;background:var(--b-soft);display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:700;gap:8px;touch-action:pan-y;cursor:grab;transition:transform var(--t-base) var(--ease-out)}
+.sd .row span{font-family:var(--f-num);color:var(--muted);font-weight:500}
+.sd.drag .row{transition:none}
+.sd.removing .row{transform:translateX(-110%)!important}
+.sd.gone{height:0;opacity:0}
+
+/* B11 タブ */
+.tabs{position:relative;display:flex;width:86%;background:var(--card);border-radius:8px;padding:4px 4px 0}
+.tabs button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;transition:color .2s}
+.tabs button[aria-selected="true"]{color:var(--b)}
+.tabs .ul{position:absolute;bottom:0;height:3px;border-radius:2px;background:var(--b);transition:transform .32s var(--ease-out),width .32s var(--ease-out);left:0;width:0}
+
+/* B12 カルーセル / 画像 */
+.img{border-radius:6px;overflow:hidden;display:block}
+.img svg{display:block;width:100%;height:100%}
+.car{width:100%;height:84px;overflow:hidden;padding:0 14px;touch-action:pan-y;cursor:grab}
+.car-tr{display:flex;gap:8px;height:100%;transition:transform .42s var(--ease-out)}
+.car-tr .img{flex:0 0 74%;height:100%}
+
+/* B13 ページドット */
+.dots{display:flex;gap:7px;align-items:center;cursor:pointer;padding:10px}
+.dots i{width:8px;height:8px;border-radius:4px;background:var(--b-soft);transition:width .3s var(--ease-out),background .3s}
+.dots i.on{width:22px;background:var(--b)}
+
+/* B14 アコーディオン */
+.acc{width:86%;background:var(--card);border-radius:8px;overflow:hidden}
+.acc button{width:100%;border:0;background:none;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.acc button svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.4;fill:none;transition:transform .3s var(--ease-out)}
+.acc button[aria-expanded="true"] svg{transform:rotate(180deg)}
+.acc .bd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--ease-out)}
+.acc .bd>div{overflow:hidden}
+.acc .bd p{margin:0;padding:0 12px 10px;font-size:11.5px;color:var(--muted);font-family:var(--f-num)}
+.acc button[aria-expanded="true"]+.bd{grid-template-rows:1fr}
+
+/* B16 メニュー展開 */
+.mn{position:absolute;left:16px;top:16px}
+.mn>button{border:0;background:var(--b);color:var(--on-b);border-radius:6px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.mn ul{list-style:none;margin:6px 0 0;padding:4px;background:var(--card);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14);width:118px;transform-origin:top left;transform:scale(.5);opacity:0;pointer-events:none;transition:transform .26s var(--ease-out),opacity .2s}
+.mn ul li{font-size:12px;font-weight:700;padding:5px 8px;border-radius:5px;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s}
+.mn.open ul{transform:none;opacity:1;pointer-events:auto}
+.mn.open ul li{opacity:1;transform:none}
+.mn.open ul li:nth-child(2){transition-delay:.05s} .mn.open ul li:nth-child(3){transition-delay:.1s}
+
+/* B17 クロスフェード */
+.xf{position:relative;width:78%;height:88px;cursor:pointer}
+.xf .img{position:absolute;inset:0;transition:opacity .6s ease}
+.xf .img.two{opacity:0}
+.xf.alt .img.two{opacity:1}
+
+/* B18 共有要素の拡大 */
+.se{position:absolute;inset:0;cursor:pointer}
+.se .list{position:absolute;left:12px;right:12px;top:14px;display:grid;gap:8px}
+.se .list div{display:flex;gap:8px;align-items:center;font-size:11.5px;font-weight:700}
+.se .list i{display:block;width:40px;height:28px;border-radius:5px;background:var(--b-soft)}
+.se .hero{position:absolute;left:12px;top:14px;width:40px;height:28px;border-radius:5px;transition:left .42s var(--ease-out),top .42s var(--ease-out),width .42s var(--ease-out),height .42s var(--ease-out),border-radius .42s;z-index:2}
+.se .detail{position:absolute;left:12px;right:12px;bottom:10px;font-size:12px;font-weight:700;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;z-index:3;display:flex;justify-content:space-between}
+.se .detail span{font-family:var(--f-num);color:var(--muted);font-weight:500}
+.se.open .hero{left:0;top:0;width:100%;height:96px;border-radius:0}
+.se.open .detail{opacity:1;transform:none;transition-delay:.25s}
+.se.open .list{opacity:0;transition:opacity .15s}
+
+/* B19 プッシュ遷移 */
+.push{position:absolute;inset:0;cursor:pointer}
+.push .scr{position:absolute;inset:0;padding:12px;display:grid;gap:7px;align-content:start;transition:transform .42s var(--ease-out),filter .42s}
+.push .scr h4{margin:0;font-size:12px;font-weight:900}
+.push .s1{background:var(--stage-b)}
+.push .s2{background:var(--b-soft);transform:translateX(100%);box-shadow:-6px 0 14px rgba(0,0,0,.1)}
+.push .s1 div{background:var(--card);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700}
+.push .s2 p{margin:0;font-size:11px;color:var(--muted)}
+.push .s2 .back{font-size:11px;color:var(--b);font-weight:700}
+.push.pushed .s1{transform:translateX(-30%);filter:brightness(.92)}
+.push.pushed .s2{transform:none}
+
+/* B20 並べ替え */
+.ro{list-style:none;margin:0;padding:0;width:80%;display:grid;gap:6px}
+.ro li{display:flex;justify-content:space-between;align-items:center;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;background:var(--b-soft);cursor:pointer;position:relative}
+.ro li.sel{background:var(--b);color:var(--on-b);z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.ro li b{display:grid;gap:2px}
+.ro li b i{display:block;width:12px;height:2px;background:currentColor;opacity:.6}
+
+@media (prefers-reduced-motion: reduce){.skel{animation:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>UIモーション見本帳 <em>36</em></h1>
+    <p class="lead">参考動画2本の動きを、触って確かめられる形にまとめました。アプリを作るときは「A03のいいねアニメで」「B12のカルーセルで」のように番号と名前で指定してください。このページのコードをそのまま使います。</p>
+    <div class="how">
+      <span class="pill">カードの中をタップ、または「再生」で動きます</span>
+      <button class="auto" id="autoplay" type="button" aria-pressed="true"><span class="dot"></span><span class="t">自動再生 オン</span></button>
+    </div>
+  </header>
+
+  <!-- ================= SET A ================= -->
+  <section class="set set-a" id="set-a">
+    <div class="set-head">
+      <span class="tag">Set A · 16</span>
+      <h2>アプリの小さな動き 16選</h2>
+      <p>参考：東大Codex研究所の投稿。藍色、弾むような動きが多い。</p>
+    </div>
+    <div class="grid">
+      <article class="card" data-demo="a01"><div class="stage"><button class="pbtn a" type="button">保存する</button></div>
+        <div class="meta"><div class="name"><span class="no">A01</span>ボタンプレス</div><p class="ask">「保存ボタンを押した時だけ沈ませて」</p></div></article>
+
+      <article class="card" data-demo="a02"><div class="stage"><button class="tgl a" id="a02-switch" type="button" role="switch" aria-checked="true" aria-label="通知"><span></span></button></div>
+        <div class="meta"><div class="name"><span class="no">A02</span>トグルスイッチ</div><p class="ask">「設定のオンオフをトグルスイッチにして」</p></div></article>
+
+      <article class="card" data-demo="a03"><div class="stage"><button class="heart" type="button" aria-label="いいね"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.3 4.5 6.8 4.5c2.1 0 3.5 1.1 5.2 3 1.7-1.9 3.1-3 5.2-3 3.5 0 5.4 3.5 4.1 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button></div>
+        <div class="meta"><div class="name"><span class="no">A03</span>いいねアニメ</div><p class="ask">「ハートを押したら粒がはじけるように」</p></div></article>
+
+      <article class="card" data-demo="a04"><div class="stage"><div class="ring" role="img" aria-label="ダウンロードの進み具合">
+          <svg class="r" viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27"/></svg>
+          <div class="ic dl"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 11l6 6 6-6"/></svg></div>
+          <div class="ic ok"><span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div></div></div>
+        <div class="meta"><div class="name"><span class="no">A04</span>プログレスリング</div><p class="ask">「ダウンロード中を円の進み具合で見せて」</p></div></article>
+
+      <article class="card" data-demo="a05"><div class="stage"><div class="chk">
+          <div><b><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3"/></svg></b><i style="max-width:80%"></i></div>
+          <div><b><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3"/></svg></b><i style="max-width:65%"></i></div>
+          <div><b><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3"/></svg></b><i style="max-width:72%"></i></div></div></div>
+        <div class="meta"><div class="name"><span class="no">A05</span>チェックアニメ</div><p class="ask">「終わった項目に順にチェックを付けて」</p></div></article>
+
+      <article class="card" data-demo="a06"><div class="stage"><div class="swipe"><div class="swipe-fill"></div><div class="swipe-txt">スワイプで確定</div><div class="swipe-knob" aria-hidden="true">→</div></div></div>
+        <div class="meta"><div class="name"><span class="no">A06</span>スワイプ確定</div><p class="ask">「誤操作を防ぐためスワイプで確定にして」</p></div></article>
+
+      <article class="card" data-demo="a07"><div class="stage"><button class="send" type="button"><span class="lbl">送信</span><svg class="plane" viewBox="0 0 24 24"><path d="M2.5 11.2L21 3.5l-4.3 17-5.2-5.1-3.1 3.2.3-5.1L18 6.6 7.2 13.1z"/></svg><span class="sent-lbl">送信しました</span></button></div>
+        <div class="meta"><div class="name"><span class="no">A07</span>送信アニメ</div><p class="ask">「送信ボタンを紙飛行機で飛ばして」</p></div></article>
+
+      <article class="card" data-demo="a08"><div class="stage"><div class="sk">
+          <i class="av skel ph"></i><div class="av real">MM</div>
+          <div class="tx"><i class="skel ph" style="width:80%"></i><i class="skel ph" style="width:55%"></i><div class="real"><strong>みなとみらい駅前</strong><small>中区・ポート</small></div></div>
+          <i class="blk skel ph"></i><div class="blk real">貸出 6台 ・ 返却 4枠</div></div></div>
+        <div class="meta"><div class="name"><span class="no">A08</span>スケルトンスクリーン</div><p class="ask">「読み込み中は骨組みを先に出して」</p></div></article>
+
+      <article class="card" data-demo="a09"><div class="stage"><div class="lines"><i></i><i style="width:80%"></i><i style="width:90%"></i></div><div class="toast a" role="status"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg>保存しました</div></div>
+        <div class="meta"><div class="name"><span class="no">A09</span>トースト通知</div><p class="ask">「保存できたら上から短く知らせて」</p></div></article>
+
+      <article class="card" data-demo="a10"><div class="stage"><button class="rbtn ripple-host" type="button">タップ</button></div>
+        <div class="meta"><div class="name"><span class="no">A10</span>リップル</div><p class="ask">「タップした所から波紋を広げて」</p></div></article>
+
+      <article class="card" data-demo="a11"><div class="stage"><div class="ld spinning" role="img" aria-label="読み込み"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="meta"><div class="name"><span class="no">A11</span>ローディング完了</div><p class="ask">「読み込みが終わったらチェックに変えて」</p></div></article>
+
+      <article class="card" data-demo="a12"><div class="stage"><div class="shk"><div class="row"><input id="a12-pw" type="password" value="1234" aria-label="パスワード"><button type="button">ログイン</button></div><div class="msg">パスワードが違います</div></div></div>
+        <div class="meta"><div class="name"><span class="no">A12</span>シェイク</div><p class="ask">「入力ミスの時は欄を左右に揺らして」</p></div></article>
+
+      <article class="card" data-demo="a13"><div class="stage"><button class="bell" type="button" aria-label="通知"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2zm7-6V11c0-3.4-2-6.1-5.3-6.8V3.5a1.7 1.7 0 0 0-3.4 0v.7C7 4.9 5 7.6 5 11v5l-2 2v1h18v-1z"/></svg><span class="badge">0</span></button></div>
+        <div class="meta"><div class="name"><span class="no">A13</span>通知バッジ</div><p class="ask">「新着があったらベルにバッジを出して」</p></div></article>
+
+      <article class="card" data-demo="a14"><div class="stage"><div class="ptr"><div class="ptr-ind"></div><ul class="ptr-list">
+          <li>横浜駅東口<span>8台</span></li><li>日本大通り駅<span>3台</span></li><li>桜木町駅前<span>5台</span></li><li>関内駅北口<span>2台</span></li></ul></div></div>
+        <div class="meta"><div class="name"><span class="no">A14</span>プルトゥリフレッシュ</div><p class="ask">「一覧を下に引いたら更新して」</p></div></article>
+
+      <article class="card" data-demo="a15"><div class="stage"><button class="bs-open" type="button">並べ替え</button><div class="scrim"></div>
+          <div class="sheet a"><div class="hd"></div><button type="button">近い順</button><button type="button">台数が多い順</button></div></div>
+        <div class="meta"><div class="name"><span class="no">A15</span>ボトムシート</div><p class="ask">「選択肢は下からシートで出して」</p></div></article>
+
+      <article class="card" data-demo="a16"><div class="stage"><div class="fl"><input id="a16-mail" type="email" placeholder=" " autocomplete="off"><label for="a16-mail">メールアドレス</label></div></div>
+        <div class="meta"><div class="name"><span class="no">A16</span>フローティングラベル</div><p class="ask">「入力したらラベルを上に逃がして」</p></div></article>
+    </div>
+  </section>
+
+  <!-- ================= SET B ================= -->
+  <section class="set set-b" id="set-b">
+    <div class="set-head">
+      <span class="tag">Set B · UI Motion 20</span>
+      <h2>動画に使えるUIアニメ</h2>
+      <p>参考：動画AIオタクちゃんの投稿。紺色、すっと動いて止まる控えめな動き。</p>
+    </div>
+
+    <h3>押したときの反応</h3>
+    <div class="grid">
+      <article class="card" data-demo="b01"><div class="stage"><button class="pbtn b" type="button">保存する</button></div>
+        <div class="meta"><div class="name"><span class="no">B01</span>ボタンプレス</div><p class="ask">押した瞬間だけ縮める</p></div></article>
+      <article class="card" data-demo="b02"><div class="stage"><button class="tgl b" id="b02-switch" type="button" role="switch" aria-checked="true" aria-label="自動保存"><span></span></button></div>
+        <div class="meta"><div class="name"><span class="no">B02</span>スイッチ</div><p class="ask">つまみと背景を同期</p></div></article>
+      <article class="card" data-demo="b03"><div class="stage"><button class="fav on" type="button" aria-label="お気に入り"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/></svg><span class="n">49</span></button></div>
+        <div class="meta"><div class="name"><span class="no">B03</span>お気に入り</div><p class="ask">星が弾んで色が変わる</p></div></article>
+    </div>
+
+    <h3>読み込みと進捗</h3>
+    <div class="grid">
+      <article class="card" data-demo="b04"><div class="stage"><div class="spn"><i></i>読み込み中</div></div>
+        <div class="meta"><div class="name"><span class="no">B04</span>スピナー</div><p class="ask">処理中は円弧が回る</p></div></article>
+      <article class="card" data-demo="b05"><div class="stage"><div class="bar"><div class="lb"><span class="st">書き出し中</span><span class="pc">0%</span></div><div class="tr"><i></i></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B05</span>進捗バー</div><p class="ask">進んだ割合を長さで示す</p></div></article>
+      <article class="card" data-demo="b06"><div class="stage"><div class="sk">
+          <i class="av skel ph"></i><div class="av real">素</div>
+          <div class="tx"><i class="skel ph" style="width:75%"></i><i class="skel ph" style="width:50%"></i><div class="real"><strong>素材フォルダ</strong><small>12個のファイル</small></div></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B06</span>スケルトン</div><p class="ask">外形を保って中身を表示</p></div></article>
+    </div>
+
+    <h3>完了と通知</h3>
+    <div class="grid">
+      <article class="card" data-demo="b07"><div class="stage"><div class="lines"><i></i><i style="width:70%"></i><i style="width:88%"></i></div><div class="toast b" role="status">保存しました</div></div>
+        <div class="meta"><div class="name"><span class="no">B07</span>トースト</div><p class="ask">保存結果を上端から出す</p></div></article>
+      <article class="card" data-demo="b08"><div class="stage"><div class="cc done" role="img" aria-label="完了"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="meta"><div class="name"><span class="no">B08</span>完了チェック</div><p class="ask">円の中に線を描く</p></div></article>
+      <article class="card" data-demo="b09"><div class="stage"><div class="sd"><button class="del" type="button">削除</button><div class="row">下書き<span>01</span></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B09</span>スワイプ削除</div><p class="ask">引いた幅だけ削除が現れる</p></div></article>
+      <article class="card" data-demo="b10"><div class="stage"><button class="rbtn ripple-host" type="button">タップ</button></div>
+        <div class="meta"><div class="name"><span class="no">B10</span>リップル</div><p class="ask">タップ位置から波が広がる</p></div></article>
+    </div>
+
+    <h3>表示の切り替え</h3>
+    <div class="grid">
+      <article class="card" data-demo="b11"><div class="stage"><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">素材</button><button type="button" role="tab" aria-selected="false">編集</button><button type="button" role="tab" aria-selected="false">共有</button><span class="ul"></span></div></div>
+        <div class="meta"><div class="name"><span class="no">B11</span>タブ移動</div><p class="ask">選んだ項目へ下線が滑る</p></div></article>
+      <article class="card" data-demo="b12"><div class="stage"><div class="car"><div class="car-tr"><div class="img" data-img="blue"></div><div class="img" data-img="peach"></div><div class="img" data-img="sage"></div></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B12</span>カルーセル</div><p class="ask">隣の画像を横から送る</p></div></article>
+      <article class="card" data-demo="b13"><div class="stage"><div class="dots" role="img" aria-label="ページ位置"><i class="on"></i><i></i><i></i><i></i></div></div>
+        <div class="meta"><div class="name"><span class="no">B13</span>ページドット</div><p class="ask">現在位置を点で知らせる</p></div></article>
+    </div>
+
+    <h3>詳細を開く</h3>
+    <div class="grid">
+      <article class="card" data-demo="b14"><div class="stage"><div class="acc"><button type="button" aria-expanded="false">素材の詳細<svg viewBox="0 0 16 16"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button><div class="bd"><div><p>1080 × 1440 / MP4 / 12.4 MB</p></div></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B14</span>アコーディオン</div><p class="ask">見出しの下に詳細を展開</p></div></article>
+      <article class="card" data-demo="b15"><div class="stage"><button class="bs-open" type="button">共有</button><div class="scrim"></div>
+          <div class="sheet b"><div class="hd"></div><button type="button">共有先を選択</button><button type="button">リンクをコピー</button></div></div>
+        <div class="meta"><div class="name"><span class="no">B15</span>ボトムシート</div><p class="ask">下端から選択肢が現れる</p></div></article>
+      <article class="card" data-demo="b16"><div class="stage"><div class="mn"><button type="button" aria-expanded="false">追加 ＋</button><ul><li>画像</li><li>動画</li><li>テキスト</li></ul></div></div>
+        <div class="meta"><div class="name"><span class="no">B16</span>メニュー展開</div><p class="ask">起点から一覧が広がる</p></div></article>
+    </div>
+
+    <h3>画面をつなぐ</h3>
+    <div class="grid">
+      <article class="card" data-demo="b17"><div class="stage"><div class="xf"><div class="img" data-img="blue"></div><div class="img two" data-img="peach"></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B17</span>クロスフェード</div><p class="ask">前後の画像を重ねて切替</p></div></article>
+      <article class="card" data-demo="b18"><div class="stage"><div class="se">
+          <div class="list"><div><i style="visibility:hidden"></i>クリップ 01</div><div><i></i>クリップ 02</div><div><i></i>クリップ 03</div></div>
+          <div class="hero img" data-img="blue"></div><div class="detail">クリップ 01<span>0:12</span></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B18</span>共有要素の拡大</div><p class="ask">サムネが詳細画面へ広がる</p></div></article>
+      <article class="card" data-demo="b19"><div class="stage"><div class="push">
+          <div class="scr s1"><h4>素材一覧</h4><div>クリップ 01</div><div>クリップ 02</div></div>
+          <div class="scr s2"><span class="back">‹ 戻る</span><h4>クリップ詳細</h4><p>1080 × 1440 ・ 0:12</p></div></div></div>
+        <div class="meta"><div class="name"><span class="no">B19</span>プッシュ遷移</div><p class="ask">次の画面が前を押し出す</p></div></article>
+      <article class="card" data-demo="b20"><div class="stage"><ul class="ro"><li class="sel">映像<b><i></i><i></i></b></li><li>字幕<b><i></i><i></i></b></li><li>音声<b><i></i><i></i></b></li></ul></div>
+        <div class="meta"><div class="name"><span class="no">B20</span>並べ替え</div><p class="ask">選んだ行と隣の行が入れ替わる</p></div></article>
+    </div>
+  </section>
+
+  <footer class="note">
+    <div>名前が両方にある動き（ボタンプレス、リップル、スケルトン、トースト、ボトムシートなど）は、A と B で手触りが違います。指定するときは番号を付けてください。</div>
+    <div>速さの基準は <code>--t-press</code>（押す 0.09秒）、<code>--t-base</code>（切替 0.28秒）、<code>--t-slow</code>（移動 0.45秒）、弾み方は <code>--ease-spring</code> で決めています。</div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const once = fn => { let busy = false; return async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } }; };
+  const demos = {};
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iOSで:activeを効かせる
+
+  // 山の画像（カルーセルなどで使用）
+  const IMG = {
+    blue:  ['var(--b-soft)', 'var(--b)'],
+    peach: ['var(--peach)', 'var(--b)'],
+    sage:  ['var(--sage)', 'var(--b-deep)'],
+  };
+  $$('[data-img]').forEach(el => {
+    const [bg, fg] = IMG[el.dataset.img];
+    el.innerHTML = `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" style="fill:${bg}"/><circle cx="118" cy="24" r="8" style="fill:var(--card)"/><path d="M0 90 L46 38 L74 66 L98 46 L160 90Z" style="fill:${fg}"/></svg>`;
+  });
+
+  function reg(id, setup) {
+    const card = $(`[data-demo="${id}"]`), stage = $('.stage', card);
+    const play = setup(stage, card);
+    demos[id] = play || null;
+    if (play) {
+      const b = document.createElement('button');
+      b.className = 'replay'; b.type = 'button'; b.textContent = '再生';
+      b.setAttribute('aria-label', `${$('.name', card).textContent.trim()}を再生`);
+      b.addEventListener('click', play);
+      card.append(b);
+    }
+  }
+  function ripple(el, x, y) {
+    const r = el.getBoundingClientRect();
+    const d = Math.max(r.width, r.height) * 2.2;
+    const s = document.createElement('span');
+    s.className = 'rp';
+    Object.assign(s.style, { width: d + 'px', height: d + 'px', left: (x - r.left - d / 2) + 'px', top: (y - r.top - d / 2) + 'px' });
+    el.append(s);
+    s.addEventListener('animationend', () => s.remove());
+  }
+  const press = s => { const b = $('button', s); return async () => { b.classList.add('is-pressed'); await wait(160); b.classList.remove('is-pressed'); }; };
+  const toggle = s => { const t = $('.tgl', s); const f = () => t.setAttribute('aria-checked', t.getAttribute('aria-checked') !== 'true'); t.addEventListener('click', f); return f; };
+  const rippleDemo = s => {
+    const b = $('.rbtn', s);
+    b.addEventListener('pointerdown', e => ripple(b, e.clientX, e.clientY));
+    return () => { const r = b.getBoundingClientRect(); ripple(b, r.left + r.width * (0.3 + Math.random() * 0.4), r.top + r.height / 2); };
+  };
+  const skeleton = s => {
+    const sk = $('.sk', s);
+    const p = once(async () => { sk.classList.remove('loaded'); await wait(1400); sk.classList.add('loaded'); await wait(1600); });
+    s.addEventListener('click', p); return p;
+  };
+  const toast = s => {
+    const t = $('.toast', s);
+    const p = once(async () => { t.classList.add('show'); await wait(1600); t.classList.remove('show'); await wait(400); });
+    s.addEventListener('click', p); return p;
+  };
+  const sheet = s => {
+    const open = () => s.classList.add('open'), close = () => s.classList.remove('open');
+    $('.bs-open', s).addEventListener('click', open);
+    $('.scrim', s).addEventListener('click', close);
+    $$('.sheet button', s).forEach(b => b.addEventListener('click', close));
+    return once(async () => { open(); await wait(1700); close(); await wait(450); });
+  };
+
+  // ---------- Set A ----------
+  reg('a01', press);
+  reg('a02', toggle);
+  reg('a03', s => {
+    const h = $('.heart', s);
+    const f = () => {
+      const on = h.classList.toggle('on');
+      if (!on) return;
+      restart(h, 'pop');
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElement('i');
+        p.className = 'prt'; p.style.setProperty('--r', (i * 36 + 8) + 'deg');
+        h.append(p); p.addEventListener('animationend', () => p.remove());
+      }
+    };
+    h.addEventListener('click', f);
+    return () => { if (h.classList.contains('on')) h.classList.remove('on'); f(); };
+  });
+  reg('a04', s => {
+    const ring = $('.ring', s), fg = $('.fg', s), C = 2 * Math.PI * 27;
+    fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C * 0.35;
+    const p = once(async () => {
+      ring.classList.remove('done');
+      const t0 = performance.now(), D = 2000;
+      await new Promise(res => {
+        const f = now => {
+          const k = Math.min(1, (now - t0) / D);
+          const e = k < 1 ? k - Math.sin(k * Math.PI * 6) * 0.015 : 1; // 少しムラのある進み方
+          fg.style.strokeDashoffset = C * (1 - e);
+          k < 1 ? requestAnimationFrame(f) : res();
+        };
+        requestAnimationFrame(f);
+      });
+      ring.classList.add('done'); await wait(1400);
+      ring.classList.remove('done'); fg.style.strokeDashoffset = C;
+    });
+    s.addEventListener('click', p); return p;
+  });
+  reg('a05', s => {
+    const rows = $$('.chk > div', s);
+    const p = once(async () => {
+      rows.forEach(r => r.classList.remove('done')); await wait(250);
+      for (const r of rows) { r.classList.add('done'); await wait(330); }
+      await wait(1100);
+    });
+    s.addEventListener('click', p); return p;
+  });
+  reg('a06', s => {
+    const tr = $('.swipe', s), knob = $('.swipe-knob', s), fill = $('.swipe-fill', s), txt = $('.swipe-txt', s);
+    let x = 0, sx = 0, busy = false;
+    const max = () => tr.clientWidth - knob.offsetWidth - 8;
+    const set = v => { x = v; knob.style.transform = `translateX(${v}px)`; fill.style.width = (v + knob.offsetWidth + 8) + 'px'; txt.style.opacity = tr.classList.contains('done') ? 1 : 1 - v / max() * 0.9; };
+    const complete = async () => {
+      busy = true; set(max()); tr.classList.add('done'); txt.textContent = '確定しました'; txt.style.opacity = 1; knob.textContent = '✓';
+      await wait(1500);
+      tr.classList.remove('done'); txt.textContent = 'スワイプで確定'; knob.textContent = '→'; set(0); busy = false;
+    };
+    knob.addEventListener('pointerdown', e => { if (busy) return; knob.setPointerCapture(e.pointerId); sx = e.clientX - x; tr.classList.add('drag'); });
+    knob.addEventListener('pointermove', e => { if (!tr.classList.contains('drag')) return; set(Math.max(0, Math.min(max(), e.clientX - sx))); });
+    const up = () => { if (!tr.classList.contains('drag')) return; tr.classList.remove('drag'); x > max() * 0.85 ? complete() : set(0); };
+    knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
+    return async () => { if (busy) return; busy = true; set(max()); await wait(460); await complete(); };
+  });
+  reg('a07', s => {
+    const b = $('.send', s);
+    const p = once(async () => { b.classList.add('sending'); await wait(750); b.classList.add('sent'); await wait(1400); b.classList.remove('sending', 'sent'); await wait(250); });
+    b.addEventListener('click', p); return p;
+  });
+  reg('a08', skeleton);
+  reg('a09', toast);
+  reg('a10', rippleDemo);
+  reg('a11', s => {
+    const l = $('.ld', s);
+    const p = once(async () => { l.classList.remove('done'); l.classList.add('spinning'); await wait(1300); l.classList.remove('spinning'); l.classList.add('done'); await wait(1500); l.classList.remove('done'); l.classList.add('spinning'); });
+    s.addEventListener('click', p); return p;
+  });
+  reg('a12', s => {
+    const w = $('.shk', s);
+    const p = async () => { restart(w, 'err'); await wait(1800); w.classList.remove('err'); };
+    $('.shk button', s).addEventListener('click', p); return p;
+  });
+  reg('a13', s => {
+    const bell = $('.bell', s), badge = $('.badge', s); let n = 0;
+    const p = () => { n = n >= 9 ? 1 : n + 1; badge.textContent = n; badge.classList.add('on'); restart(badge, 'pop'); restart(bell, 'ring'); };
+    bell.addEventListener('click', p); return p;
+  });
+  reg('a14', s => {
+    const box = $('.ptr', s), list = $('.ptr-list', s), ind = $('.ptr-ind', s);
+    const fresh = [['みなとみらい駅前', '6台'], ['山下公園', '4台'], ['馬車道駅', '7台'], ['元町・中華街駅', '3台']];
+    let k = 0, sy = 0, dy = 0, busy = false;
+    const pull = v => { list.style.transform = `translateY(${v}px)`; ind.style.opacity = Math.min(1, v / 40); ind.style.transform = `rotate(${v * 6}deg)`; };
+    const refresh = async () => {
+      busy = true; pull(44); ind.classList.add('spin'); await wait(900);
+      const [n, c] = fresh[k++ % fresh.length];
+      const li = document.createElement('li'); li.className = 'new'; li.innerHTML = `${n}<span>${c}</span>`;
+      list.prepend(li); list.lastElementChild.remove();
+      ind.classList.remove('spin'); pull(0); ind.style.opacity = 0; await wait(500); busy = false;
+    };
+    box.addEventListener('pointerdown', e => { if (busy) return; box.setPointerCapture(e.pointerId); sy = e.clientY; dy = 0; box.classList.add('drag'); });
+    box.addEventListener('pointermove', e => { if (!box.classList.contains('drag')) return; dy = Math.max(0, e.clientY - sy); pull(Math.min(60, dy * 0.5)); });
+    const up = () => { if (!box.classList.contains('drag')) return; box.classList.remove('drag'); dy * 0.5 > 36 ? refresh() : pull(0); };
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    return async () => { if (busy) return; box.classList.add('drag'); pull(0); box.classList.remove('drag'); pull(50); await wait(450); await refresh(); };
+  });
+  reg('a15', sheet);
+  reg('a16', s => {
+    const fl = $('.fl', s), inp = $('input', s);
+    return once(async () => {
+      if (document.activeElement === inp) return;
+      fl.classList.add('demo'); inp.value = '';
+      for (const ch of 'user@example.jp') { inp.value += ch; await wait(55); }
+      await wait(1100); inp.value = ''; fl.classList.remove('demo'); await wait(300);
+    });
+  });
+
+  // ---------- Set B ----------
+  reg('b01', press);
+  reg('b02', toggle);
+  reg('b03', s => {
+    const f = $('.fav', s), n = $('.n', s);
+    const p = () => { const on = f.classList.toggle('on'); n.textContent = on ? 49 : 48; if (on) restart(f, 'pop'); };
+    f.addEventListener('click', p); return p;
+  });
+  reg('b04', () => null);
+  reg('b05', s => {
+    const bar = $('.tr i', s), pc = $('.pc', s), st = $('.st', s);
+    const p = once(async () => {
+      st.textContent = '書き出し中';
+      const t0 = performance.now(), D = 1900;
+      await new Promise(res => {
+        const f = now => {
+          const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 1.6);
+          bar.style.width = (e * 100) + '%'; pc.textContent = Math.round(e * 100) + '%';
+          k < 1 ? requestAnimationFrame(f) : res();
+        };
+        requestAnimationFrame(f);
+      });
+      st.textContent = '書き出し完了'; await wait(1300);
+      bar.style.width = '0%'; pc.textContent = '0%'; st.textContent = '書き出し中';
+    });
+    s.addEventListener('click', p); return p;
+  });
+  reg('b06', skeleton);
+  reg('b07', toast);
+  reg('b08', s => {
+    const c = $('.cc', s);
+    const p = once(async () => { c.classList.remove('done'); await wait(250); c.classList.add('done'); await wait(1300); });
+    s.addEventListener('click', p); return p;
+  });
+  reg('b09', s => {
+    const sd = $('.sd', s), row = $('.row', s), del = $('.del', s);
+    let x = 0, sx = 0, busy = false;
+    const set = v => { x = v; row.style.transform = `translateX(${v}px)`; };
+    const remove = async () => {
+      busy = true; sd.classList.add('removing'); await wait(260); sd.classList.add('gone'); await wait(900);
+      sd.classList.add('drag'); set(0); sd.classList.remove('removing', 'gone'); void sd.offsetWidth; sd.classList.remove('drag'); busy = false;
+    };
+    del.addEventListener('click', remove);
+    row.addEventListener('pointerdown', e => { if (busy) return; row.setPointerCapture(e.pointerId); sx = e.clientX - x; sd.classList.add('drag'); });
+    row.addEventListener('pointermove', e => { if (!sd.classList.contains('drag')) return; set(Math.max(-72, Math.min(0, e.clientX - sx))); });
+    const up = () => { if (!sd.classList.contains('drag')) return; sd.classList.remove('drag'); set(x < -36 ? -72 : 0); };
+    row.addEventListener('pointerup', up); row.addEventListener('pointercancel', up);
+    return async () => { if (busy) return; set(-72); await wait(800); await remove(); };
+  });
+  reg('b10', rippleDemo);
+  reg('b11', s => {
+    const tabs = $$('.tabs button', s), ul = $('.ul', s);
+    const move = t => {
+      tabs.forEach(b => b.setAttribute('aria-selected', b === t));
+      const w = t.offsetWidth * 0.5;
+      ul.style.width = w + 'px'; ul.style.transform = `translateX(${t.offsetLeft + (t.offsetWidth - w) / 2}px)`;
+    };
+    tabs.forEach(t => t.addEventListener('click', () => move(t)));
+    const cur = () => tabs.find(b => b.getAttribute('aria-selected') === 'true');
+    requestAnimationFrame(() => move(cur()));
+    addEventListener('resize', () => move(cur()));
+    document.fonts && document.fonts.ready.then(() => move(cur()));
+    return () => move(tabs[(tabs.indexOf(cur()) + 1) % tabs.length]);
+  });
+  reg('b12', s => {
+    const car = $('.car', s), tr = $('.car-tr', s), slides = $$('.img', tr); let i = 0;
+    const go = n => { i = (n + slides.length) % slides.length; const sl = slides[i]; tr.style.transform = `translateX(${-sl.offsetLeft + (car.clientWidth - sl.offsetWidth) / 2 - parseFloat(getComputedStyle(car).paddingLeft)}px)`; };
+    let sx = null;
+    car.addEventListener('pointerdown', e => { sx = e.clientX; });
+    car.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; go(Math.abs(dx) < 10 ? i + 1 : dx < 0 ? i + 1 : i - 1); });
+    addEventListener('resize', () => go(i));
+    return () => go(i + 1);
+  });
+  reg('b13', s => {
+    const dots = $$('.dots i', s); let i = 0;
+    const p = () => { dots[i].classList.remove('on'); i = (i + 1) % dots.length; dots[i].classList.add('on'); };
+    $('.dots', s).addEventListener('click', p); return p;
+  });
+  reg('b14', s => {
+    const b = $('.acc button', s);
+    const p = () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true');
+    b.addEventListener('click', p); return p;
+  });
+  reg('b15', sheet);
+  reg('b16', s => {
+    const mn = $('.mn', s), b = $('.mn > button', s);
+    const set = on => { mn.classList.toggle('open', on); b.setAttribute('aria-expanded', on); };
+    b.addEventListener('click', e => { e.stopPropagation(); set(!mn.classList.contains('open')); });
+    s.addEventListener('click', e => { if (!mn.contains(e.target)) set(false); });
+    $$('li', mn).forEach(li => li.addEventListener('click', () => set(false)));
+    return once(async () => { set(true); await wait(1500); set(false); await wait(300); });
+  });
+  reg('b17', s => {
+    const x = $('.xf', s); const p = () => x.classList.toggle('alt');
+    x.addEventListener('click', p); return p;
+  });
+  reg('b18', s => {
+    const se = $('.se', s); const t = () => se.classList.toggle('open');
+    se.addEventListener('click', t);
+    return once(async () => { se.classList.add('open'); await wait(1500); se.classList.remove('open'); await wait(450); });
+  });
+  reg('b19', s => {
+    const p = $('.push', s); const t = () => p.classList.toggle('pushed');
+    p.addEventListener('click', t);
+    return once(async () => { p.classList.add('pushed'); await wait(1500); p.classList.remove('pushed'); await wait(450); });
+  });
+  reg('b20', s => {
+    const ul = $('.ro', s);
+    const swap = li => {
+      const items = $$('li', ul);
+      const idx = items.indexOf(li), other = items[idx + 1] || items[idx - 1];
+      const first = new Map(items.map(el => [el, el.getBoundingClientRect().top]));
+      items.forEach(el => el.classList.toggle('sel', el === li));
+      if (other === items[idx + 1]) ul.insertBefore(other, li); else ul.insertBefore(li, other);
+      items.forEach(el => {
+        const d = first.get(el) - el.getBoundingClientRect().top;
+        if (!d) return;
+        el.style.transition = 'none'; el.style.transform = `translateY(${d}px)`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1)'; el.style.transform = ''; }));
+      });
+    };
+    ul.addEventListener('click', e => { const li = e.target.closest('li'); if (li) swap(li); });
+    return () => swap($('li.sel', ul) || $('li', ul));
+  });
+
+  // ---------- 自動再生 ----------
+  const btn = $('#autoplay');
+  let timer = null;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visible = new Set();
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? visible.add(e.target.dataset.demo) : visible.delete(e.target.dataset.demo)));
+  $$('.card').forEach(c => io.observe(c));
+  const tick = () => {
+    if (document.hidden) return;
+    [...visible].forEach((id, n) => { const p = demos[id]; if (p) setTimeout(p, n * 90); });
+  };
+  const setAuto = on => {
+    btn.setAttribute('aria-pressed', on); $('.t', btn).textContent = on ? '自動再生 オン' : '自動再生 オフ';
+    clearInterval(timer); timer = on ? setInterval(tick, 4200) : null;
+    if (on) setTimeout(tick, 600);
+  };
+  btn.addEventListener('click', () => setAuto(btn.getAttribute('aria-pressed') !== 'true'));
+  setAuto(!reduced);
+  // 最初の表示でスケルトンの中身を出しておく
+  setTimeout(() => $$('.sk').forEach(sk => sk.classList.add('loaded')), 1200);
+})();
+</script>
