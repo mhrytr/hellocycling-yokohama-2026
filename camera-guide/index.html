@@ -23,14 +23,20 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #stage{position:fixed;inset:0}
 #vid,#img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 #vid.mirror{transform:scaleX(-1)}
-#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ov,#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ov .g{transition:stroke .2s}
+#ov.hit .g{stroke:var(--ok);filter:drop-shadow(0 0 5px rgba(61,220,151,.9))}
+.fb{fill:none;stroke:#ffd84a;stroke-width:3;rx:10}
+.fb.ok{stroke:var(--ok)}
+#hint.ok{background:rgba(20,120,80,.75)}
+#hint.face{background:rgba(120,90,10,.7)}
 .g{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 6;filter:drop-shadow(0 0 3px rgba(74,82,200,.9))}
 .gf{fill:rgba(255,255,255,.10)}
 .grid{stroke:rgba(255,255,255,.45);stroke-width:1}
 .lbl{font-size:13px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(20,20,50,.75);stroke-width:4px;stroke-linejoin:round}
 /* top bar */
 #top{position:fixed;left:0;right:0;top:0;padding:calc(var(--st) + 8px) 10px 8px;display:flex;gap:6px;justify-content:space-between;background:linear-gradient(#000a,#0000)}
-.tb{min-width:44px;height:40px;padding:0 10px;border-radius:20px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;transition:transform .12s,background .2s}
+.tb{min-width:40px;height:40px;padding:0 9px;border-radius:20px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;transition:transform .12s,background .2s}
 .tb:active{transform:scale(.92)}
 .tb.on{background:rgba(74,82,200,.85)}
 #hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st) + 58px);max-width:min(92vw,520px);padding:6px 14px;border-radius:14px;background:rgba(20,22,60,.6);backdrop-filter:blur(8px);font-size:14px;font-weight:700;text-align:center;transition:opacity .3s}
@@ -97,6 +103,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   <video id="vid" playsinline muted autoplay></video>
   <img id="img" alt="">
   <svg id="ov"></svg>
+  <svg id="fx"></svg>
 </div>
 <div id="lvl"><span class="fix" style="left:-96px"></span><span class="fix" style="left:70px"></span><span class="bar"></span><span class="deg"></span></div>
 <div id="bub"><i></i></div>
@@ -112,6 +119,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   <div class="row" style="gap:6px">
     <button class="tb" id="bSide" aria-label="左右反転">⇄</button>
     <button class="tb" id="bTimer" aria-label="タイマー">⏱ off</button>
+    <button class="tb" id="bFace" aria-label="顔検出">顔</button>
+    <button class="tb" id="bAuto" aria-label="自動シャッター">オート</button>
     <button class="tb" id="bTips" aria-label="撮り方のコツ">コツ</button>
   </div>
 </div>
@@ -192,7 +201,8 @@ const RATIOS=[[4,5],[9,16],[1,1],[3,4]];
 const st={sc:0,ratio:0,grid:true,lvl:true,side:false,timer:0,facing:'environment',src:null,mirror:false,shots:[]};
 try{const s=JSON.parse(localStorage.getItem('egc')||'{}');Object.assign(st,{sc:s.sc|0,ratio:s.ratio|0,grid:s.grid!==false,lvl:s.lvl!==false})}catch(e){}
 const save=()=>{try{localStorage.setItem('egc',JSON.stringify({sc:st.sc,ratio:st.ratio,grid:st.grid,lvl:st.lvl}))}catch(e){}};
-const vid=$('#vid'),img=$('#img'),ov=$('#ov');
+const vid=$('#vid'),img=$('#img'),ov=$('#ov'),fx=$('#fx');
+let faceT=null,faceDirty=true;
 let F={x:0,y:0,w:1,h:1},W=1,H=1;
 
 /* silhouettes: drawn in their own unit space then scaled uniformly */
@@ -217,13 +227,15 @@ function draw(){
   o+=`<path fill="rgba(0,0,0,.55)" fill-rule="evenodd" d="M0 0H${W}V${H}H0Z M${F.x} ${F.y}h${F.w}v${F.h}h${-F.w}Z"/>`;
   o+=`<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="none" stroke="rgba(255,255,255,.7)"/>`;
   if(st.grid)for(const k of [T,2*T])o+=`<path class="grid" d="M${F.x+k*F.w} ${F.y}V${F.y+F.h}M${F.x} ${F.y+k*F.h}H${F.x+F.w}"/>`;
-  const m=Math.min(F.w,F.h);
+  const m=Math.min(F.w,F.h);faceT=null;
   o+=`<defs><clipPath id="fc"><rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}"/></clipPath></defs><g clip-path="url(#fc)">`;
   for(const g of sc.g){
     if(g.t==='person'){const s=g.h*F.h/100,ox=X(g.cx)-21*s,oy=Y(g.top);
+      if(!faceT)faceT={x:ox+21*s,y:oy+7*s,w:10.5*s};
       o+=`<circle class="g gf" cx="${ox+21*s}" cy="${oy+7*s}" r="${6*s}"/><path class="g gf" d="${tp(FULL,ox,oy,s)}"/>`;
       if(g.h>.5)o+=lab(X(g.cx)+(st.side?-1:1)*(6*s+22),oy+7*s+5,'顔');}
     else if(g.t==='bust'){const s=g.h*F.h/100,ox=X(g.cx)-50*s,oy=Y(g.top);
+      faceT={x:ox+50*s,y:oy+38*s,w:30*s,ey:Y(T)};
       o+=`<ellipse class="g gf" cx="${ox+50*s}" cy="${oy+38*s}" rx="${17*s}" ry="${22*s}"/><path class="g gf" d="${tp(BUST,ox,oy,s)}"/>`;}
     else if(g.t==='circle')o+=`<circle class="g gf" cx="${X(g.cx)}" cy="${Y(g.cy)}" r="${g.r*m}"/>`;
     else if(g.t==='ellipse')o+=`<ellipse class="g gf" cx="${X(g.cx)}" cy="${Y(g.cy)}" rx="${g.rx*F.w}" ry="${g.ry*F.w}"/>`;
@@ -234,9 +246,11 @@ function draw(){
       o+=`<path class="g" d="M${x1} ${y}H${x2}M${x2+d*12} ${y-8}L${x2} ${y}L${x2+d*12} ${y+8}" style="stroke-dasharray:none"/>`+lab((x1+x2)/2,y-10,g.lb);}
     else if(g.t==='label')o+=lab(X(g.x),Y(g.y),g.lb);
   }
-  ov.innerHTML=o+'</g>';
-  $('#hint').textContent=sc.hint;
+  if(sc.id==='center')faceT={x:X(.5),y:Y(.5)};
+  ov.innerHTML=o+'</g>';fx.setAttribute('viewBox',`0 0 ${W} ${H}`);faceDirty=true;
+  $('#hint').textContent=sc.hint;$('#hint').className='';ov.classList.remove('hit');if(!faceT)fx.innerHTML='';
   $('#bRatio').textContent=RATIOS[st.ratio].join(':');
+  $('#bSide').style.display=sc.id==='side'?'':'none';
   $('#bGrid').classList.toggle('on',st.grid);$('#bLvl').classList.toggle('on',st.lvl);$('#bSide').classList.toggle('on',st.side);
   const L=$('#lvl'),B=$('#bub');
   L.style.left=F.x+F.w/2+'px';L.style.top=F.y+F.h/2+'px';B.style.left=F.x+F.w/2+'px';B.style.top=F.y+F.h/2+'px';
@@ -299,7 +313,7 @@ async function startCam(){
   st.mirror=st.facing==='user';vid.classList.toggle('mirror',st.mirror);
   vid.style.display='block';img.style.display='none';st.src=vid;
 }
-function ready(){$('#start').style.display='none';renderScenes();draw();}
+function ready(){$('#start').style.display='none';renderScenes();draw();loadFace();}
 $('#bStart').addEventListener('click',async()=>{
   askMotion();$('#err').textContent='';
   try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('nocam');await startCam();ready();}
@@ -319,7 +333,8 @@ $('#flip').addEventListener('click',async()=>{
 /* capture: crop exactly what is inside the frame */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let busy=false;
-$('#shut').addEventListener('click',async()=>{
+$('#shut').addEventListener('click',()=>shoot());
+async function shoot(){
   if(busy||!st.src)return;busy=true;
   for(let n=st.timer;n>0;n--){$('#count').textContent=n;await sleep(1000)}
   $('#count').textContent='';
@@ -335,7 +350,7 @@ $('#shut').addEventListener('click',async()=>{
   const fl=$('#flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
   c.toBlob(b=>{const u=URL.createObjectURL(b);st.shots.unshift({b,u});
     $('#thumb').style.backgroundImage=`url(${u})`;$('#thumb').textContent=' ';busy=false;},'image/jpeg',.92);
-});
+}
 function openPreview(){const sh=st.shots[0];if(!sh)return;$('#pvImg').src=sh.u;openSheet($('#pv'))}
 $('#thumb').addEventListener('click',openPreview);
 $('#bAgain').addEventListener('click',closeSheets);
@@ -351,7 +366,66 @@ $('#bSave').addEventListener('click',async()=>{
   catch(e){toast('この環境では保存できません。画像を長押しして保存してください')}
 });
 
-renderScenes();requestAnimationFrame(tick);
+/* ---- face detection (MediaPipe Tasks Vision, runs on-device) ---- */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+let det=null,detMode='',faceOn=true,faceLoading=false,auto=false,okSince=0,lastShot=0,wasOk=false,lastRun=0;
+try{faceOn=localStorage.getItem('egc_face')!=='0'}catch(e){}
+function faceBtn(){const b=$('#bFace');b.classList.toggle('on',faceOn&&!!det);b.textContent=faceLoading?'顔…':'顔';$('#bAuto').classList.toggle('on',auto);$('#bAuto').style.display=det?'':'none'}
+async function loadFace(){
+  if(det||faceLoading||!faceOn)return;faceLoading=true;faceBtn();
+  try{
+    const mp=await import(MP+'/vision_bundle.mjs');
+    const fs=await mp.FilesetResolver.forVisionTasks(MP+'/wasm');
+    const mk=(model,delegate)=>mp.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:model,delegate},runningMode:'VIDEO',minDetectionConfidence:.5});
+    const remote='https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_full_range/float16/1/blaze_face_full_range.tflite';
+    for(const [m,d] of [['face_full.tflite','GPU'],['face_full.tflite','CPU'],[remote,'CPU']]){try{det=await mk(m,d);break}catch(e){}}
+    if(!det)throw new Error('model');
+    detMode='VIDEO';toast('顔検出ON:点線に顔が入ると緑になります');
+  }catch(e){faceOn=false;toast('この環境では顔検出を使えません')}
+  faceLoading=false;faceBtn();faceDirty=true;
+}
+$('#bFace').addEventListener('click',()=>{if(faceLoading)return;faceOn=!(faceOn&&det);try{localStorage.setItem('egc_face',faceOn?'1':'0')}catch(e){}
+  if(faceOn)loadFace();else{fx.innerHTML='';ov.classList.remove('hit');draw()}faceBtn()});
+$('#bAuto').addEventListener('click',()=>{auto=!auto;faceBtn();toast(auto?'オート:顔が合ったら自動で撮ります':'オートOFF')});
+async function setMode(m){if(detMode!==m){await det.setOptions({runningMode:m});detMode=m}}
+async function faceTick(){
+  requestAnimationFrame(faceTick);
+  if(!det||!faceOn||!st.src)return;
+  const isV=st.src===vid,now=performance.now();
+  if(isV?now-lastRun<90:!faceDirty)return;
+  lastRun=now;faceDirty=false;
+  if(!faceT){fx.innerHTML='';ov.classList.remove('hit');return}
+  let r;
+  try{if(isV){if(vid.readyState<2)return;await setMode('VIDEO');r=det.detectForVideo(vid,now)}else{await setMode('IMAGE');r=det.detect(img)}}catch(e){return}
+  showFace(r.detections||[]);
+}
+function showFace(ds){
+  const el=st.src,vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight,hint=$('#hint');
+  const s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
+  /* faces on screen inside the frame, biggest first */
+  const fs=ds.map(d=>{const b=d.boundingBox;let x=ox+b.originX*s;const w=b.width*s;if(st.mirror)x=W-x-w;
+    const k=d.keypoints||[],ey=k.length>1?oy+(k[0].y+k[1].y)/2*vh*s:null;
+    return{x,y:oy+b.originY*s,w,h:b.height*s,ey}}).filter(f=>f.x+f.w/2>F.x&&f.x+f.w/2<F.x+F.w&&f.y+f.h/2>F.y&&f.y+f.h/2<F.y+F.h).sort((a,b)=>b.w-a.w);
+  const t=faceT,f=fs[0];
+  if(!f){fx.innerHTML='';ov.classList.remove('hit');hint.className='';hint.textContent=SCENES[st.sc].hint;okSince=0;wasOk=false;return}
+  const cx=f.x+f.w/2,cy=f.y+f.h/2,dx=cx-t.x,dy=t.ey!=null&&f.ey!=null?f.ey-t.ey:cy-t.y,tol=Math.max((t.w||0)*.45,F.w*.06),q=t.w?f.w/t.w:1;
+  let msg='';
+  if(q<.65)msg=SCENES[st.sc].id==='full'||SCENES[st.sc].id==='sky'?'人が小さすぎ。少し近づいて':'もう少し近づいて(ズームより一歩前へ)';
+  else if(q>1.5)msg='近すぎ。一歩下がって';
+  else if(Math.abs(dx)>tol||Math.abs(dy)>tol){
+    const h=Math.abs(dx)>tol?(dx>0?'右':'左'):'',v=Math.abs(dy)>tol?(dy>0?'下':'上'):'';
+    msg=`スマホを少し${h}${h&&v?'・':''}${v}へ向けて`;}
+  const ok=!msg;
+  fx.innerHTML=fs.map((g,i)=>`<rect class="fb${i===0&&ok?' ok':''}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" ${i?'opacity=".5"':''}/>`).join('')+
+    (ok?'':`<path d="M${cx} ${cy}L${t.x} ${t.y}" stroke="#ffd84a" stroke-width="2" stroke-dasharray="4 5"/><circle cx="${t.x}" cy="${t.y}" r="5" fill="#ffd84a"/>`);
+  ov.classList.toggle('hit',ok);hint.className=ok?'ok':'face';hint.textContent=ok?'バッチリ!そのままシャッター':msg;
+  if(ok&&!wasOk){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}okSince=performance.now()}
+  wasOk=ok;
+  if(ok&&auto&&st.src===vid&&performance.now()-okSince>700&&performance.now()-lastShot>2500){lastShot=performance.now();shoot()}
+}
+requestAnimationFrame(faceTick);
+
+renderScenes();requestAnimationFrame(tick);faceBtn();
 }
 </script>
 </body>
