@@ -30,6 +30,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .fb.ok{stroke:var(--ok)}
 #hint.ok{background:rgba(20,120,80,.75)}
 #hint.face{background:rgba(120,90,10,.7)}
+#aiTag{display:none;margin:0 auto;width:max-content;max-width:92vw;padding:5px 12px 5px 6px;border-radius:16px;background:rgba(255,255,255,.16);backdrop-filter:blur(8px);font-size:13px;font-weight:700;align-items:center;gap:8px}
+#aiTag b{background:var(--ac);color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
+#aiTag.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{0%{transform:scale(.85);opacity:.3}100%{transform:none;opacity:1}}
 .g{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 6;filter:drop-shadow(0 0 3px rgba(74,82,200,.9))}
 .gf{fill:rgba(255,255,255,.10)}
 .grid{stroke:rgba(255,255,255,.45);stroke-width:1}
@@ -119,7 +123,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   <div class="row" style="gap:6px">
     <button class="tb" id="bSide" aria-label="左右反転">⇄</button>
     <button class="tb" id="bTimer" aria-label="タイマー">⏱ off</button>
-    <button class="tb" id="bFace" aria-label="顔検出">顔</button>
+    <button class="tb" id="bAI" aria-label="AIシーン自動判定">AI</button>
     <button class="tb" id="bAuto" aria-label="自動シャッター">オート</button>
     <button class="tb" id="bTips" aria-label="撮り方のコツ">コツ</button>
   </div>
@@ -127,6 +131,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div id="hint"></div>
 
 <div id="bot">
+  <div id="aiTag" aria-live="polite"><b>AI</b><span></span></div>
   <div id="scenes" role="tablist"></div>
   <div id="ctl">
     <button id="thumb" aria-label="撮った写真"></button>
@@ -263,7 +268,7 @@ function renderTips(){
   const s=SCENES[st.sc];
   $('#tipsBody').innerHTML=`<h2>${s.name}</h2><p style="margin:0;color:#4b4d6e">${esc(s.hint)}</p><h3>撮り方</h3><ol>${s.how.map(t=>`<li>${esc(t)}</li>`).join('')}</ol><h3>モデルへの声かけ</h3><ul class="say">${s.say.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><h3>どのシーンでも</h3><ul><li>レンズをTシャツで拭く(白くもやっとするのはだいたい指紋)</li><li>連写ぎみに何枚も撮って、あとで選ぶ</li><li>ズームより一歩近づく</li></ul><p style="margin-top:18px"><button class="btn" data-close>閉じる</button></p>`;
 }
-$('#scenes').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b)return;st.sc=+b.dataset.i;renderScenes();draw();save();b.scrollIntoView({inline:'center',behavior:'smooth',block:'nearest'});});
+$('#scenes').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b)return;if(aiOn&&obj){aiOn=false;faceBtn();toast('手動で選択中。AIに戻すには右上の「AI」')}st.sc=+b.dataset.i;renderScenes();draw();save();b.scrollIntoView({inline:'center',behavior:'smooth',block:'nearest'});});
 
 /* sheets */
 const scrim=$('#scrim');
@@ -322,7 +327,7 @@ $('#bStart').addEventListener('click',async()=>{
 $('#bPhoto').addEventListener('click',()=>{askMotion();$('#file').click()});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  img.onload=()=>{img.style.display='block';vid.style.display='none';st.src=img;st.mirror=false;ready()};
+  img.onload=()=>{aiDirty=true;cand='';img.style.display='block';vid.style.display='none';st.src=img;st.mirror=false;ready()};
   img.src=URL.createObjectURL(f);});
 $('#flip').addEventListener('click',async()=>{
   const f=$('#flip');f.classList.toggle('spin');
@@ -366,26 +371,30 @@ $('#bSave').addEventListener('click',async()=>{
   catch(e){toast('この環境では保存できません。画像を長押しして保存してください')}
 });
 
-/* ---- face detection (MediaPipe Tasks Vision, runs on-device) ---- */
+/* ---- on-device AI (MediaPipe Tasks Vision): face position + automatic scene recognition ---- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
-let det=null,detMode='',faceOn=true,faceLoading=false,auto=false,okSince=0,lastShot=0,wasOk=false,lastRun=0;
-try{faceOn=localStorage.getItem('egc_face')!=='0'}catch(e){}
-function faceBtn(){const b=$('#bFace');b.classList.toggle('on',faceOn&&!!det);b.textContent=faceLoading?'顔…':'顔';$('#bAuto').classList.toggle('on',auto);$('#bAuto').style.display=det?'':'none'}
+let det=null,obj=null,detMode='',objMode='',faceOn=true,faceLoading=false,auto=false,okSince=0,lastShot=0,wasOk=false,lastRun=0;
+let aiOn=true,aiRun=0,aiDirty=true,cand='',candN=0,lastFs=[];
+function faceBtn(){const b=$('#bAI');b.classList.toggle('on',aiOn&&!!obj);b.textContent=faceLoading?'AI…':'AI';b.style.display=faceLoading||obj?'':'none';
+  $('#bAuto').classList.toggle('on',auto);$('#bAuto').style.display=det?'':'none';$('#aiTag').style.display=aiOn&&obj?'flex':'none'}
 async function loadFace(){
-  if(det||faceLoading||!faceOn)return;faceLoading=true;faceBtn();
+  if(det||faceLoading)return;faceLoading=true;faceBtn();
+  const G='https://storage.googleapis.com/mediapipe-models/';
   try{
     const mp=await import(MP+'/vision_bundle.mjs');
     const fs=await mp.FilesetResolver.forVisionTasks(MP+'/wasm');
-    const mk=(model,delegate)=>mp.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:model,delegate},runningMode:'VIDEO',minDetectionConfidence:.5});
-    const remote='https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_full_range/float16/1/blaze_face_full_range.tflite';
-    for(const [m,d] of [['face_full.tflite','GPU'],['face_full.tflite','CPU'],[remote,'CPU']]){try{det=await mk(m,d);break}catch(e){}}
-    if(!det)throw new Error('model');
-    detMode='VIDEO';toast('顔検出ON:点線に顔が入ると緑になります');
-  }catch(e){faceOn=false;toast('この環境では顔検出を使えません')}
-  faceLoading=false;faceBtn();faceDirty=true;
+    const tryAll=async(f,local,remote,gpu=true)=>{for(const [m,d] of [...(gpu?[[local,'GPU']]:[]),[local,'CPU'],[remote,'CPU']]){try{return await f(m,d)}catch(e){}}return null};
+    det=await tryAll((m,d)=>mp.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:m,delegate:d},runningMode:'VIDEO',minDetectionConfidence:.5}),
+      'face_full.tflite',G+'face_detector/blaze_face_full_range/float16/1/blaze_face_full_range.tflite');
+    if(!det)throw new Error('model');detMode='VIDEO';
+    obj=await tryAll((m,d)=>mp.ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:m,delegate:d},runningMode:'VIDEO',scoreThreshold:.35,maxResults:10}),
+      'objects.tflite',G+'object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite',false); /* int8 model: CPU is reliable */
+    objMode='VIDEO';
+    toast(obj?'AIがシーンを自動で選びます':'顔検出ON(シーン自動判定は使えません)');
+  }catch(e){faceOn=false;toast('この環境ではAI機能を使えません')}
+  faceLoading=false;faceBtn();faceDirty=true;aiDirty=true;
 }
-$('#bFace').addEventListener('click',()=>{if(faceLoading)return;faceOn=!(faceOn&&det);try{localStorage.setItem('egc_face',faceOn?'1':'0')}catch(e){}
-  if(faceOn)loadFace();else{fx.innerHTML='';ov.classList.remove('hit');draw()}faceBtn()});
+$('#bAI').addEventListener('click',()=>{if(!obj)return;aiOn=!aiOn;cand='';aiDirty=true;faceBtn();toast(aiOn?'AIがシーンを自動で選びます':'AI自動判定OFF(下のボタンで選択)')});
 $('#bAuto').addEventListener('click',()=>{auto=!auto;faceBtn();toast(auto?'オート:顔が合ったら自動で撮ります':'オートOFF')});
 async function setMode(m){if(detMode!==m){await det.setOptions({runningMode:m});detMode=m}}
 async function faceTick(){
@@ -394,18 +403,23 @@ async function faceTick(){
   const isV=st.src===vid,now=performance.now();
   if(isV?now-lastRun<90:!faceDirty)return;
   lastRun=now;faceDirty=false;
-  if(!faceT){fx.innerHTML='';ov.classList.remove('hit');return}
   let r;
   try{if(isV){if(vid.readyState<2)return;await setMode('VIDEO');r=det.detectForVideo(vid,now)}else{await setMode('IMAGE');r=det.detect(img)}}catch(e){return}
-  showFace(r.detections||[]);
+  const ds=r.detections||[];lastFs=mapFaces(ds);
+  if(!faceT){fx.innerHTML='';ov.classList.remove('hit');return}
+  showFace(lastFs);
 }
-function showFace(ds){
-  const el=st.src,vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight,hint=$('#hint');
-  const s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
-  /* faces on screen inside the frame, biggest first */
-  const fs=ds.map(d=>{const b=d.boundingBox;let x=ox+b.originX*s;const w=b.width*s;if(st.mirror)x=W-x-w;
-    const k=d.keypoints||[],ey=k.length>1?oy+(k[0].y+k[1].y)/2*vh*s:null;
-    return{x,y:oy+b.originY*s,w,h:b.height*s,ey}}).filter(f=>f.x+f.w/2>F.x&&f.x+f.w/2<F.x+F.w&&f.y+f.h/2>F.y&&f.y+f.h/2<F.y+F.h).sort((a,b)=>b.w-a.w);
+/* video/image box -> screen coords */
+function toScreen(b){const el=st.src,vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight;
+  const s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;let x=ox+b.originX*s;const w=b.width*s;if(st.mirror)x=W-x-w;
+  return{x,y:oy+b.originY*s,w,h:b.height*s,s,oy,vh}}
+const inF=f=>f.x+f.w/2>F.x&&f.x+f.w/2<F.x+F.w&&f.y+f.h/2>F.y&&f.y+f.h/2<F.y+F.h;
+function mapFaces(ds){
+  return ds.map(d=>{const q=toScreen(d.boundingBox),k=d.keypoints||[];
+    q.ey=k.length>1?q.oy+(k[0].y+k[1].y)/2*q.vh*q.s:null;return q}).filter(inF).sort((a,b)=>b.w-a.w);
+}
+function showFace(fs){
+  const hint=$('#hint');
   const t=faceT,f=fs[0];
   if(!f){fx.innerHTML='';ov.classList.remove('hit');hint.className='';hint.textContent=SCENES[st.sc].hint;okSince=0;wasOk=false;return}
   const cx=f.x+f.w/2,cy=f.y+f.h/2,dx=cx-t.x,dy=t.ey!=null&&f.ey!=null?f.ey-t.ey:cy-t.y,tol=Math.max((t.w||0)*.45,F.w*.06),q=t.w?f.w/t.w:1;
@@ -424,6 +438,56 @@ function showFace(ds){
   if(ok&&auto&&st.src===vid&&performance.now()-okSince>700&&performance.now()-lastShot>2500){lastShot=performance.now();shoot()}
 }
 requestAnimationFrame(faceTick);
+
+/* ---- automatic scene recognition ---- */
+const FOOD=new Set(['banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','cup','bowl','wine glass','fork','knife','spoon','dining table']);
+const PET=new Set(['cat','dog','bird','horse','sheep','cow']);
+const ITEM=new Set(['cell phone','book','vase','handbag','backpack','clock','teddy bear','scissors','remote','laptop','keyboard','mouse','umbrella','bottle','potted plant','suitcase','toothbrush','hair drier','tie']);
+const smp=document.createElement('canvas');smp.width=24;smp.height=30;const sx2=smp.getContext('2d',{willReadFrequently:true});
+function skyish(){ /* upper third of the frame bright and blue-ish? */
+  try{const el=st.src,vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
+    sx2.drawImage(el,(F.x-ox)/s,(F.y-oy)/s,F.w/s,F.h/s/3,0,0,24,10);
+    const d=sx2.getImageData(0,0,24,10).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}
+    const n=d.length/4;r/=n;g/=n;b/=n;return (b>r+8&&b>90)||(r+g+b)/3>185;}catch(e){return false}
+}
+function isFlat(){if(!hasMotion)return false;const n=Math.hypot(gx,gy,gz)||1;return Math.asin(Math.min(1,Math.hypot(gx,gy)/n))*180/Math.PI<25}
+function decide(ds){
+  const lab=d=>(d.categories&&d.categories[0]&&d.categories[0].categoryName)||'';
+  const ps=ds.filter(d=>lab(d)==='person').map(d=>toScreen(d.boundingBox)).filter(inF).sort((a,b)=>b.h*b.w-a.h*a.w);
+  const p=ps[0],f=lastFs[0],ph=p?Math.min(p.y+p.h,F.y+F.h)-Math.max(p.y,F.y):0,phr=ph/F.h,fw=f?f.w/F.w:0;
+  if(isFlat())return['top','スマホが真下を向いています'];
+  const names=ds.map(lab),pet=names.find(n=>PET.has(n));
+  if(!p&&pet)return['center','動物を検出'];
+  if(p||f){
+    if(fw>.2||(phr>.9&&fw>.12))return['bust','顔が大きく写っています'];
+    if(p){if(phr>=.55)return['full','人物の全身を検出'];
+      if(phr>=.25)return['side','人物と背景を検出'];
+      return['sky','人物が小さく、景色が広い'];}
+    return fw>.1?['bust','顔を検出']:['full','人物を検出'];
+  }
+  const fd=names.find(n=>FOOD.has(n));if(fd)return['45','料理・テーブルを検出'];
+  if(names.some(n=>ITEM.has(n)))return['diag','小物を検出'];
+  if(skyish())return['sky','空・景色を検出'];
+  return['center','主役を真ん中に置く構図'];
+}
+async function aiTick(){
+  requestAnimationFrame(aiTick);
+  if(!obj||!aiOn||!st.src)return;
+  const isV=st.src===vid,now=performance.now();
+  if(isV?now-aiRun<500:!aiDirty)return;
+  aiRun=now;aiDirty=false;let r;
+  try{if(isV){if(vid.readyState<2)return;if(objMode!=='VIDEO'){await obj.setOptions({runningMode:'VIDEO'});objMode='VIDEO'}r=obj.detectForVideo(vid,now)}
+      else{if(objMode!=='IMAGE'){await obj.setOptions({runningMode:'IMAGE'});objMode='IMAGE'}r=obj.detect(img)}}catch(e){return}
+  const [id,why]=decide(r.detections||[]);
+  candN=id===cand?candN+1:1;cand=id;
+  const i=SCENES.findIndex(x=>x.id===id);
+  const tag=$('#aiTag');tag.querySelector('span').textContent=`${SCENES[i].name}(${why})`;
+  if(i!==st.sc&&(candN>=3||!isV)){st.sc=i;renderScenes();draw();faceDirty=true;
+    tag.classList.remove('pop');void tag.offsetWidth;tag.classList.add('pop');
+    document.querySelector('.sc.on')?.scrollIntoView({inline:'center',behavior:'smooth',block:'nearest'});
+    if(!isV)aiDirty=false;}
+}
+requestAnimationFrame(aiTick);
 
 renderScenes();requestAnimationFrame(tick);faceBtn();
 }
